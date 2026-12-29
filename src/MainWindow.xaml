@@ -1,0 +1,89 @@
+<Window x:Class="Latch.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Latch" Width="960" Height="680" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Icon="latch.ico">
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="88"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+    <DockPanel LastChildFill="False" Margin="0,8,0,12">
+      <Viewbox DockPanel.Dock="Top" Width="44" Height="44" Margin="0,4,0,20">
+        <Canvas Width="240" Height="240">
+          <Rectangle Width="240" Height="240" RadiusX="56" RadiusY="56" Fill="#241E19"/>
+          <Path Canvas.Left="-8" Canvas.Top="-8" Fill="{StaticResource Brass}" Data="M74 48h16a14 14 0 0 1 14 14v84h68a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H74a14 14 0 0 1-14-14V62a14 14 0 0 1 14-14z"/>
+          <Path Canvas.Left="-8" Canvas.Top="-8" Fill="#FBF3E6" Data="M156 116h38a16 16 0 0 1 16 16v72a16 16 0 0 1-16 16h-38v-18h32v-68h-32z"/>
+        </Canvas>
+      </Viewbox>
+      <RadioButton x:Name="AppsTab" DockPanel.Dock="Top" GroupName="Tabs" Style="{StaticResource Rail}" IsChecked="True" Checked="TabChanged" AutomationProperties.Name="Apps">
+        <StackPanel><TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE71D;" FontSize="18" HorizontalAlignment="Center"/><TextBlock Text="Apps" FontSize="11.5" Margin="0,4,0,0"/></StackPanel>
+      </RadioButton>
+      <RadioButton x:Name="ModelsTab" DockPanel.Dock="Top" GroupName="Tabs" Style="{StaticResource Rail}" Checked="TabChanged" AutomationProperties.Name="Models">
+        <StackPanel><TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE950;" FontSize="18" HorizontalAlignment="Center"/><TextBlock Text="Models" FontSize="11.5" Margin="0,4,0,0"/></StackPanel>
+      </RadioButton>
+      <Button x:Name="UpdateButton" DockPanel.Dock="Bottom" Style="{StaticResource Rail}" Margin="0" Click="UpdatesClicked" AutomationProperties.Name="Updates">
+        <StackPanel><TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE74A;" FontSize="17" HorizontalAlignment="Center"/><TextBlock Text="Updates" FontSize="11.5" Margin="0,4,0,0"/></StackPanel>
+      </Button>
+    </DockPanel>
+
+    <Grid Grid.Column="1" Margin="12,12,24,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock x:Name="GateLabel" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <CheckBox x:Name="GateSwitch" Style="{StaticResource Switch}" AutomationProperties.Name="Latch on or off" Checked="GateClicked" Unchecked="GateClicked"/>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock x:Name="Headline" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+          <TextBlock x:Name="Detail" Margin="0,4,16,0" FontSize="13.5" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        </StackPanel>
+      </DockPanel>
+
+      <DockPanel Grid.Row="1" Margin="0,24,0,10">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+          <Button x:Name="UnloadButton" Content="Free the GPU" Margin="0,0,8,0" Click="UnloadClicked" ToolTip="Unloads the model now. It loads again when an allowed app needs it."/>
+          <Button x:Name="PauseButton" Click="PauseClicked"/>
+        </StackPanel>
+        <TextBlock x:Name="Note" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+      </DockPanel>
+
+      <ScrollViewer x:Name="AppsView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0" Padding="0,0,12,0"><StackPanel x:Name="List"/></ScrollViewer>
+      <ScrollViewer x:Name="ModelsView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0" Padding="0,0,12,0" Visibility="Collapsed"><StackPanel x:Name="ModelList"/></ScrollViewer>
+
+      <DockPanel x:Name="Footer" Grid.Row="3" Margin="0,14,0,0" LastChildFill="False">
+        <TextBlock Text="When a new app wants Ollama" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <ComboBox x:Name="NewApps" Width="130" SelectionChanged="NewAppsChanged" AutomationProperties.Name="When a new app wants Ollama">
+          <ComboBoxItem Content="Ask me"/><ComboBoxItem Content="Allow it"/><ComboBoxItem Content="Block it"/>
+        </ComboBox>
+        <Button DockPanel.Dock="Right" Content="Project folders…" Click="FoldersClicked" ToolTip="Folders you keep your own projects in. Everything inside one project counts as a single app."/>
+      </DockPanel>
+    </Grid>
+
+    <!-- updates, opening next to its button -->
+    <Border x:Name="UpdatePanel" Grid.ColumnSpan="2" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="88,0,0,14" Width="380" Padding="18,14,18,18"
+            CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongFillColorDisabledBrush}" Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}">
+      <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.4"/></Border.Effect>
+      <StackPanel>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Click="UpdatesClicked" Padding="8" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Close updates"><TextBlock FontFamily="{StaticResource Glyphs}" Text="&#xE711;" FontSize="12"/></Button>
+          <TextBlock Text="Updates" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Grid Margin="0,12,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="36"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Border CornerRadius="8" Padding="14,10,14,12" Background="{DynamicResource ControlFillColorDefaultBrush}">
+            <StackPanel><TextBlock Text="Current" FontSize="12.5"/><TextBlock x:Name="CurrentVersion" FontSize="25" FontFamily="Segoe UI Variable Display Light, Segoe UI Light"/></StackPanel>
+          </Border>
+          <TextBlock Grid.Column="1" FontFamily="{StaticResource Glyphs}" Text="&#xE76C;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Border x:Name="NewTile" Grid.Column="2" CornerRadius="8" Padding="14,10,14,12" Background="{DynamicResource ControlFillColorDefaultBrush}">
+            <StackPanel><TextBlock x:Name="NewLabel" Text="Update to" FontSize="12.5"/><TextBlock x:Name="NewVersion" FontSize="25" FontFamily="Segoe UI Variable Display, Segoe UI"/></StackPanel>
+          </Border>
+        </Grid>
+        <TextBlock x:Name="UpdateText" Margin="0,12,0,12" TextWrapping="Wrap"/>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition x:Name="PageColumn" Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="PageButton" Content="Download page" Click="PageClicked" HorizontalAlignment="Stretch" Margin="0,0,8,0" Background="{StaticResource Brass}" Foreground="{StaticResource BrassInk}"/>
+          <Button x:Name="LookButton" Grid.Column="1" Content="Look now" Click="LookClicked" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <TextBlock Text="Looks by itself" Margin="0,14,0,6" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Border CornerRadius="7" Padding="2" Background="{DynamicResource ControlFillColorDefaultBrush}"><UniformGrid x:Name="Every" Rows="1"/></Border>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

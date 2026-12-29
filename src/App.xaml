@@ -1,0 +1,73 @@
+<Application x:Class="Latch.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ThemeMode="System" ShutdownMode="OnExplicitShutdown">
+  <Application.Resources>
+    <LinearGradientBrush x:Key="Brass" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#F6C067" Offset="0"/><GradientStop Color="#E0912F" Offset="1"/></LinearGradientBrush>
+    <SolidColorBrush x:Key="BrassInk" Color="#241A0C"/>
+    <FontFamily x:Key="Glyphs">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- a slide bolt: square, sliding in a channel -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Ring" CornerRadius="9" BorderThickness="2" BorderBrush="Transparent" Padding="1" Background="Transparent">
+              <Border x:Name="Track" Width="46" Height="24" CornerRadius="6" Background="{DynamicResource ControlFillColorTertiaryBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+                <Border x:Name="Bolt" Width="22" Height="16" CornerRadius="3.5" HorizontalAlignment="Left" Margin="3,0" Background="{DynamicResource ControlStrongFillColorDefaultBrush}">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Rectangle x:Name="G1" Width="1.5" Height="8" Margin="0,0,3,0" Fill="{DynamicResource ControlFillColorDefaultBrush}"/>
+                    <Rectangle x:Name="G2" Width="1.5" Height="8" Fill="{DynamicResource ControlFillColorDefaultBrush}"/>
+                  </StackPanel>
+                </Border>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="#40E3A03B"/><Setter TargetName="Track" Property="BorderBrush" Value="#C98527"/>
+                <Setter TargetName="Bolt" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Bolt" Property="Background" Value="{StaticResource Brass}"/>
+                <Setter TargetName="G1" Property="Fill" Value="#80301F08"/><Setter TargetName="G2" Property="Fill" Value="#80301F08"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Rail" TargetType="ButtonBase">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Margin" Value="0,0,0,6"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ButtonBase">
+            <Border x:Name="Box" Width="64" Height="56" CornerRadius="10" Background="Transparent" BorderThickness="2" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
+              <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+              <Trigger Property="Tag" Value="New"><Setter TargetName="Box" Property="Background" Value="{StaticResource Brass}"/><Setter Property="Foreground" Value="{StaticResource BrassInk}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Box" CornerRadius="5" Padding="0,6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlStrongFillColorDisabledBrush}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Application.Resources>
+</Application>
