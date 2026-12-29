@@ -2,22 +2,25 @@
 
 # Latch
 
-**Choose which apps can use your local Ollama models.** A small Windows app that shows which programs are using
-[Ollama](https://ollama.com) and lets you switch each one on or off, for every model or just some. Your apps need no changes.
+**Decide which apps get to use your local AI.**
 
-![Latch showing which apps use Ollama](docs/screenshot.png)
+Any program on your PC can use [Ollama](https://ollama.com) without asking, and you only notice when the GPU gets busy. Latch shows you
+who is using it and gives every app a simple switch: **block**, **ask me** or **allow**. Your apps need no changes.
 
-## What it does
+![Latch showing a list of apps, each with a three-way switch](docs/screenshot.png)
 
-- **Per app**: turn an app off and it can't use Ollama. A request it is running at that moment stops too.
-- **Per model**: block a model for every app, or only for some, and see who uses it.
-- **New apps**: ask you, allow or block.
-- **Usage**: requests and AI time per app and model. Prompts and answers are never saved.
-- **Free the GPU** unloads the model. **Block all** also stops every app from using it.
-- Click an app's picture to choose your own.
-- Runs in the tray.
+## What you can do
 
-![The Models page](docs/models.png)
+- 🔴 **Block** an app. Whatever it was running stops right away.
+- 🟠 **Ask me**: a small pop-up lets you decide when the app wants in.
+- 🟢 **Allow** an app and let it work.
+- 🧠 **Block a model** for every app, or only for some.
+- 📊 **See who uses what**: requests and AI time per app and per model.
+- 🎮 **Free the GPU** with one click before a game, or **block everything** at once.
+
+It lives in the tray, follows your light or dark theme, and never saves your prompts or answers.
+
+![The Models page, with the apps that use each model](docs/models.png)
 
 ## Install
 

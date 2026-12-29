@@ -19,7 +19,7 @@ public partial class MainWindow : Window
 
     class Row
     {
-        public required Border Card; public required TextBlock Name, Info, State; public required CheckBox Switch; public required Button Folder; public required StackPanel Bars; public int[] Drawn = []; public string Location = "";
+        public required Border Card; public required TextBlock Name, Info, State; public required Slider Switch; public required Button Folder; public required StackPanel Bars; public int[] Drawn = []; public string Location = "";
     }
 
     public MainWindow(App app)
@@ -40,6 +40,43 @@ public partial class MainWindow : Window
         IsVisibleChanged += (_, _) => { if (IsVisible) { Refresh(); _timer.Start(); } else _timer.Stop(); };
     }
 
+    void MinimizeClicked(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    void MaximizeClicked(object s, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    void CloseClicked(object s, RoutedEventArgs e) => Close();
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        bool max = WindowState == WindowState.Maximized;
+        Page.Margin = new(max ? 8 : 0);                         // Windows lets a maximized window hang over the screen edge
+        MaxButton.Content = max ? "\uE923" : "\uE922";
+        MaxButton.ToolTip = max ? "Restore" : "Maximize";
+    }
+
+    // ------------------------------------------------------------ colours
+    static readonly string[] Hues = ["#4C8DF0", "#9468E8", "#DB5C93", "#DF7340", "#2B9E93", "#C2526A", "#5C9A47", "#5A6FD8"];
+
+    /// <summary>Each app and model keeps its own colour.</summary>
+    static SolidColorBrush Hue(string name)
+    {
+        uint h = 17;
+        foreach (var c in name) h = h * 31 + c;
+        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Hues[(h * 2654435761u) >> 29])); b.Freeze();
+        return b;
+    }
+
+    /// <summary>Good, waiting, stopped or neutral, in a shade that is readable in light and dark.</summary>
+    static void Tint(TextBlock t, Access? a) => t.SetResourceReference(TextBlock.ForegroundProperty, a switch
+    { Access.Allow => "SystemFillColorSuccessBrush", Access.Ask => "SystemFillColorCautionBrush", Access.Block => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush" });
+
+    void ShowMood(string glyph, string colour)
+    {
+        BadgeGlyph.Text = glyph;
+        var c = ((SolidColorBrush)FindResource(colour)).Color;
+        Badge.Background = new SolidColorBrush(c);
+        Hero.Background = new LinearGradientBrush(Color.FromArgb(0x3D, c.R, c.G, c.B), Color.FromArgb(0x12, c.R, c.G, c.B), 0);
+    }
+
     protected override void OnClosing(CancelEventArgs e) { e.Cancel = true; Hide(); }     // stays in the tray
 
     async void Refresh()
@@ -50,10 +87,12 @@ public partial class MainWindow : Window
         PauseButton.Content = paused ? "Unblock all" : "Block all"; PauseButton.IsEnabled = on;
         UnloadButton.IsEnabled = on && _models.Count > 0;
 
-        Headline.Text = _app.Busy ? "One moment" : !on ? "Ollama is open to every app" : paused ? "All apps are blocked"
-            : _app.Ollama.Ready ? "Ollama is guarded" : "Waiting for Ollama";
+        Headline.Text = _app.Busy ? "One moment…" : !on ? "Ollama is open to every app" : paused ? "Everything is on pause"
+            : _app.Ollama.Ready ? "All good, you're in charge" : "Waking Ollama up…";
+        if (_app.Busy) ShowMood("\uE916", "Wait"); else if (!on) ShowMood("\uE785", "Wait"); else if (paused) ShowMood("\uE769", "Stop");
+        else if (_app.Ollama.Ready) ShowMood("\uE73E", "Go"); else ShowMood("\uE916", "Wait");
         Detail.Text = _app.Status ?? (!on ? "Turn Latch on to choose which apps can use it. Ollama restarts once, which takes a few seconds."
-            : _app.Ollama.Problem ?? (_models.Count == 0 ? "No model is loaded, so the GPU is free."
+            : _app.Ollama.Problem ?? (_models.Count == 0 ? "No model is loaded, so your GPU is free."
             : string.Join(", ", _models.Select(m => $"{m.Name} is using {m.Gb:0.0} GB of GPU memory"))));
 
         RefreshUpdates();
@@ -69,18 +108,19 @@ public partial class MainWindow : Window
             r.Name.Text = a.Name;
             r.Location = a.Location; r.Folder.ToolTip = "Show folder: " + a.Location; r.Folder.IsEnabled = System.IO.Path.IsPathFullyQualified(a.Location);
             r.Info.Text = a.LastSeen is null ? "Hasn't used Ollama yet"
-                : $"Today: {Plural(u.Requests, "request")}, {Time(u.Seconds)} of AI time" + (u.Blocked > 0 ? $", {u.Blocked:N0} refused" : "") + (a.BlockedModels.Count > 0 ? $"  ·  {Plural(a.BlockedModels.Count, "model")} blocked" : "") + $"  ·  Last seen {Ago(a.LastSeen.Value)}";
+                : $"Today: {Plural(u.Requests, "request")}, {Time(u.Seconds)} of AI time" + (u.Blocked > 0 ? $", {u.Blocked:N0} refused" : "") + (a.BlockedModels.Count > 0 ? $"  ·  {Plural(a.BlockedModels.Count, "model")} blocked" : "") + $"  ·  Seen {Ago(a.LastSeen.Value)}";
             r.Info.ToolTip = $"Today: {u.TokensIn:N0} tokens read, {u.TokensOut:N0} written";
             bool working = _app.Gate.IsWorking(a.Key);
             r.State.Text = a.Access switch { Access.Ask => "Will ask", Access.Block => "Blocked", _ => paused ? "Paused" : working ? "Using it now" : "Allowed" };
             r.Bars.Visibility = ActualWidth < 860 ? Visibility.Collapsed : Visibility.Visible;
             DrawBars(r, _app.Store.Daily(a.Key, 7));
             r.State.FontWeight = working && a.Access == Access.Allow && !paused ? FontWeights.SemiBold : FontWeights.Normal;
-            _filling = true; r.Switch.IsChecked = a.Access == Access.Allow; _filling = false;
+            Tint(r.State, paused ? null : a.Access);
+            if (!r.Switch.IsMouseCaptureWithin) { _filling = true; r.Switch.Value = Place(a.Access); _filling = false; }
         }
 
         if (ModelsTab.IsChecked != true)
-            Note.Text = apps.Count == 0 ? (on ? "No app has used Ollama yet. Apps show up here the first time they do." : "Apps show up here the first time they use Ollama.") : "Turn an app off to stop it using Ollama.";
+            Note.Text = apps.Count == 0 ? (on ? "No app has used Ollama yet. Apps show up here the first time they do." : "Apps show up here the first time they use Ollama.") : "Slide left to block, middle to be asked, right to allow.";
         RefreshModels(on, paused, apps);
 
         if (_polling) return;
@@ -91,19 +131,19 @@ public partial class MainWindow : Window
     /// <summary>The app's picture, or its first letter until one is found. Clicking it lets you choose another.</summary>
     Border Tile(AppEntry a)
     {
-        var letter = new TextBlock { Text = a.Name.Length > 0 ? a.Name[..1].ToUpperInvariant() : "?", FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var box = new Border { Width = 36, Height = 36, CornerRadius = new(8), Child = letter, Margin = new(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = "Choose a picture" };
-        box.SetResourceReference(Border.BackgroundProperty, "ControlFillColorDefaultBrush");
+        var letter = new TextBlock { Text = a.Name.Length > 0 ? a.Name[..1].ToUpperInvariant() : "?", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var box = new Border { Width = 40, Height = 40, CornerRadius = new(12), Child = letter, Margin = new(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = "Choose a picture" };
+        box.Background = Hue(a.Name);
         box.MouseLeftButtonUp += (_, _) => ChoosePicture(a.Key);
         ShowPicture(box, a);
         return box;
     }
 
-    static async void ShowPicture(Border box, AppEntry a)
+    public static async void ShowPicture(Border box, AppEntry a, double size = 40, double round = 12)
     {
         var picture = await Task.Run(() => AppIcon.Find(a));    // looking through folders shouldn't hold up the window
         if (picture is null) return;
-        var image = new Image { Source = picture, Width = 36, Height = 36, Stretch = Stretch.UniformToFill, Clip = new RectangleGeometry(new Rect(0, 0, 36, 36), 8, 8) };
+        var image = new Image { Source = picture, Width = size, Height = size, Stretch = Stretch.UniformToFill, Clip = new RectangleGeometry(new Rect(0, 0, size, size), round, round) };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
         AutomationProperties.SetName(image, "Picture of " + a.Name);
         box.Child = image;
@@ -125,7 +165,7 @@ public partial class MainWindow : Window
         Refresh();
     }
 
-    /// <summary>Requests on each of the last seven days; today is the brass one.</summary>
+    /// <summary>Requests on each of the last seven days; today is in the app's colour.</summary>
     void DrawBars(Row r, int[] days)
     {
         if (r.Drawn.SequenceEqual(days)) return;
@@ -134,8 +174,9 @@ public partial class MainWindow : Window
         double max = Math.Max(1, days.Max());
         for (int i = 0; i < days.Length; i++)
         {
-            var bar = new Rectangle { Width = 6, RadiusX = 1.5, RadiusY = 1.5, Margin = new(1.5, 0, 1.5, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = days[i] == 0 ? 2 : Math.Max(4, 28 * days[i] / max) };
-            bar.SetResourceReference(Shape.FillProperty, i == days.Length - 1 && days[i] > 0 ? "Brass" : "ControlStrongFillColorDisabledBrush");
+            var bar = new Rectangle { Width = 6, RadiusX = 3, RadiusY = 3, Margin = new(1.5, 0, 1.5, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = days[i] == 0 ? 2 : Math.Max(4, 28 * days[i] / max) };
+            if (days[i] == 0) bar.SetResourceReference(Shape.FillProperty, "ControlStrongFillColorDisabledBrush");
+            else { bar.Fill = Hue(r.Name.Text); if (i < days.Length - 1) bar.Opacity = 0.45; }
             r.Bars.Children.Add(bar);
         }
         r.Bars.ToolTip = "Requests, last 7 days: " + string.Join(", ", days.Select((n, i) => $"{DateTime.Now.AddDays(i - days.Length + 1):ddd} {n:N0}"));
@@ -223,7 +264,7 @@ public partial class MainWindow : Window
             bool off = blocked.Contains(name);
             c.Info.Text = (inst is null ? "Not installed" : inst.Gb < 0.01 ? "Runs in the cloud" : $"{inst.Gb:0.0} GB on disk" + (inst.Details.Length > 0 ? $"  ·  {inst.Details} parameters" : ""))
                 + (loaded is null ? "" : $"  ·  Loaded, using {loaded.Gb:0.0} GB of GPU memory");
-            c.State.Text = off ? "Blocked for all" : paused ? "Paused" : "Allowed";
+            c.State.Text = off ? "Blocked for all" : paused ? "Paused" : "Allowed"; Tint(c.State, off ? Access.Block : paused ? null : Access.Allow);
             _filling = true; c.Switch.IsChecked = !off; _filling = false;
 
             foreach (var gone in c.Apps.Keys.Except(apps.Select(a => a.Key)).ToList()) { c.Lines.Children.Remove(c.Apps[gone].Root); c.Apps.Remove(gone); }
@@ -241,6 +282,7 @@ public partial class MainWindow : Window
                 l.Info.Text = w.Requests + w.Blocked == 0 ? "Hasn't used this model in the last 7 days"
                     : $"Today: {Plural(u.Requests, "request")}, {Time(u.Seconds)}" + (u.Blocked > 0 ? $", {u.Blocked:N0} refused" : "") + $"  ·  7 days: {w.Requests:N0}";
                 l.State.Text = a.Access == Access.Block ? "App is blocked" : own ? "Blocked" : off ? "Model is blocked" : a.Access == Access.Ask ? "Will ask" : paused ? "Paused" : working ? "Using it now" : "Allowed";
+                Tint(l.State, a.Access == Access.Block || own || off ? Access.Block : paused ? null : a.Access);
                 l.State.FontWeight = working ? FontWeights.SemiBold : FontWeights.Normal;
                 l.Switch.IsEnabled = !off && a.Access != Access.Block;
                 _filling = true; l.Switch.IsChecked = !own && !off && a.Access != Access.Block; _filling = false;
@@ -275,9 +317,12 @@ public partial class MainWindow : Window
         var sw = MakeSwitch("Allow model " + model, async allow => await _app.BlockModel(model, !allow));
         var (head, info, state) = Line(model, 15, sw);
         ((TextBlock)((StackPanel)head.Children[2]).Children[0]).FontWeight = FontWeights.SemiBold;
-        var lines = new StackPanel { Margin = new(16, 8, 0, 0) };
+        var chip = new Border { Width = 40, Height = 40, CornerRadius = new(12), Background = Hue(model), Margin = new(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = "\uE950", FontFamily = (FontFamily)FindResource("Glyphs"), FontSize = 19, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+        DockPanel.SetDock(chip, Dock.Left); head.Children.Insert(2, chip);
+        var lines = new StackPanel { Margin = new(52, 6, 0, 0) };
         var all = new StackPanel(); all.Children.Add(head); all.Children.Add(lines);
-        var card = new Border { Child = all, Padding = new(16, 12, 12, 12), Margin = new(0, 0, 0, 8), CornerRadius = new(10), BorderThickness = new(1) };
+        var card = new Border { Child = all, Padding = new(16, 12, 12, 12), Margin = new(0, 0, 0, 10), CornerRadius = new(16), BorderThickness = new(1) };
         card.SetResourceReference(Border.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "CardStrokeColorDefaultBrush");
         return new() { Root = card, Info = info, State = state, Switch = sw, Lines = lines };
@@ -296,17 +341,24 @@ public partial class MainWindow : Window
     static string Ago(DateTime t) => (DateTime.Now - t) switch
     { { TotalSeconds: < 60 } => "just now", { TotalMinutes: < 60 } d => $"{d.TotalMinutes:0} min ago", { TotalHours: < 24 } d => $"{d.TotalHours:0} h ago", _ => t.ToString("d MMM") };
 
+    static readonly Access[] Places = [Access.Block, Access.Ask, Access.Allow];
+    static int Place(Access a) => Array.IndexOf(Places, a);
+
     Row MakeRow(AppEntry a)
     {
         var name = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = a.Path };
         var info = new TextBlock { Margin = new(0, 3, 0, 0), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
         info.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
         var state = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 10, 0) };
-        var sw = new CheckBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center };
-        AutomationProperties.SetName(sw, "Allow " + a.Name);
-        // Checked/Unchecked rather than Click, so screen readers and other assistive tools work too
-        RoutedEventHandler flip = (_, _) => { if (_filling) return; _app.Store.SetAccess(a.Key, sw.IsChecked == true ? Access.Allow : Access.Block); Refresh(); };
-        sw.Checked += flip; sw.Unchecked += flip;
+        var sw = new Slider { Style = (Style)FindResource("Three"), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Left: block  ·  Middle: ask  ·  Right: allow" };
+        AutomationProperties.SetName(sw, "Access for " + a.Name);
+        AutomationProperties.SetHelpText(sw, "0 is blocked, 1 is ask, 2 is allowed");
+        // while it is being dragged nothing changes yet: passing the middle must not count as "ask"
+        bool dragging = false;
+        void Commit() { if (_filling || dragging) return; _app.Store.SetAccess(a.Key, Places[(int)Math.Round(sw.Value)]); Refresh(); }
+        sw.AddHandler(System.Windows.Controls.Primitives.Thumb.DragStartedEvent, new System.Windows.Controls.Primitives.DragStartedEventHandler((_, _) => dragging = true), true);
+        sw.AddHandler(System.Windows.Controls.Primitives.Thumb.DragCompletedEvent, new System.Windows.Controls.Primitives.DragCompletedEventHandler((_, _) => { dragging = false; Commit(); }), true);
+        sw.ValueChanged += (_, _) => Commit();
 
         var folder = new Button { Content = new TextBlock { Text = "\uE838", FontFamily = (FontFamily)FindResource("Glyphs"), FontSize = 15 }, Padding = new(9, 7, 9, 7), VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 0, 0) };
         ToolTipService.SetShowOnDisabled(folder, true);
@@ -322,13 +374,12 @@ public partial class MainWindow : Window
         DockPanel.SetDock(bars, Dock.Right); dock.Children.Add(bars);
         var tile = Tile(a); DockPanel.SetDock(tile, Dock.Left); dock.Children.Add(tile);
         dock.Children.Add(text);
-        var card = new Border { Child = dock, Padding = new(14, 12, 12, 12), Margin = new(0, 0, 0, 6), CornerRadius = new(10), BorderThickness = new(1) };
+        var card = new Border { Child = dock, Padding = new(14, 12, 12, 12), Margin = new(0, 0, 0, 8), CornerRadius = new(16), BorderThickness = new(1) };
         card.SetResourceReference(Border.BackgroundProperty, "CardBackgroundFillColorDefaultBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "CardStrokeColorDefaultBrush");
 
         MenuItem Item(string header, Action click) { var m = new MenuItem { Header = header }; m.Click += (_, _) => { click(); Refresh(); }; return m; }
         card.ContextMenu = new ContextMenu();
-        card.ContextMenu.Items.Add(Item("Ask me next time", () => _app.Store.SetAccess(a.Key, Access.Ask)));
         card.ContextMenu.Items.Add(Item("Choose a picture…", () => ChoosePicture(a.Key)));
         if (a.Picture.Length > 0) card.ContextMenu.Items.Add(Item("Use the app's own picture", () => SetPicture(a.Key, "")));
         card.ContextMenu.Items.Add(Item("Forget this app", () => _app.Store.Change(c => c.Apps.RemoveAll(x => x.Key == a.Key))));

@@ -25,12 +25,12 @@ def wait(f, s=20):
         time.sleep(.1)
     return False
 
-def ui(name, action):   # presses a control in the test copy's window, by its accessible name
+def ui(name, action, value=None):   # presses a control in the test copy's window, by its accessible name
     ps = f'''Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $A=[System.Windows.Automation.AutomationElement]; $S=[System.Windows.Automation.TreeScope]
 $w=$A::RootElement.FindAll($S::Children,(New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty,{gate.pid})))
 foreach($x in $w){{ $e=$x.FindFirst($S::Descendants,(New-Object System.Windows.Automation.PropertyCondition($A::NameProperty,'{name}')))
- if($e){{ $e.GetCurrentPattern([System.Windows.Automation.{action}Pattern]::Pattern).{dict(Toggle='Toggle', Invoke='Invoke', SelectionItem='Select')[action]}(); 'ok'; break }} }}'''
+ if($e){{ $e.GetCurrentPattern([System.Windows.Automation.{action}Pattern]::Pattern).{dict(Toggle='Toggle', Invoke='Invoke', SelectionItem='Select', RangeValue='SetValue')[action]}({'' if value is None else value}); 'ok'; break }} }}'''
     return 'ok' in subprocess.run(['powershell', '-NoProfile', '-Command', ps], capture_output=True, text=True).stdout
 
 class Fake(http.server.BaseHTTPRequestHandler):
@@ -87,12 +87,14 @@ try:
         o = subprocess.run([sys.executable, path], capture_output=True, text=True, cwd=HERE); check('outside script run from a project folder is not the project', '"app":"helper.py (' in o.stdout, o)
         # blocking mid-answer
         res = []; th = threading.Thread(target=lambda: res.append(call('POST', '/api/chat', {'slow': 1}))); th.start(); time.sleep(1)
-        check('switch in window works', ui('Allow Tester', 'Toggle')); th.join(15)
+        check('switch in window works', ui('Access for Tester', 'RangeValue', 0)); th.join(15)
         ok = bool(res) and res[0][0] == 403 and res[0][1].get('X-Latch') == 'blocked' and json.loads(res[0][2])['reason'] == 'app'
         check('blocking stops running work with a clear reply', ok, res); check('Ollama is told to stop too', Fake.gone.wait(3))
         check('blocked for everything', call()[0] == 403 and call('POST', '/v1/chat/completions', {})[0] == 403)
         check('block is saved', next(a for a in rules()['Apps'] if a['Key'] == ME)['Access'] == 'Block')
-        ui('Allow Tester', 'Toggle'); check('allowed again', wait(lambda: call()[0] == 200, 5))
+        ui('Access for Tester', 'RangeValue', 2); check('allowed again', wait(lambda: call()[0] == 200, 5))
+        ui('Access for Tester', 'RangeValue', 1); check('middle means ask', wait(lambda: next(a for a in rules()['Apps'] if a['Key'] == ME)['Access'] == 'Ask', 5))
+        ui('Access for Tester', 'RangeValue', 2); check('right means allowed', wait(lambda: call()[0] == 200, 5))
         ui('Block all', 'Invoke'); wait(lambda: call()[0] == 403, 5); r = call(); check('block all', r[0] == 403 and json.loads(r[2])['reason'] == 'all', r)
         ui('Unblock all', 'Invoke'); check('unblock all', wait(lambda: call()[0] == 200, 5))
         # models
@@ -120,7 +122,7 @@ try:
         L = {a['Name']: a['Launched'].lower() for a in rules()['Apps']}
         check('remembers what was started', L['Tester'] in (os.path.abspath(__file__).lower(), HERE.lower()) and any(v == path.lower() for v in L.values()) and any(v.endswith('curl.exe') for v in L.values()), L)
         # rules survive a crash
-        ui('Allow Tester', 'Toggle'); time.sleep(6); gate.kill(); gate.wait(); gate = start()
+        ui('Access for Tester', 'RangeValue', 0); time.sleep(6); gate.kill(); gate.wait(); gate = start()
         check('still blocked after a crash', wait(lambda: call()[0] == 403))
         u = list(json.load(open(os.path.join(DATA, 'usage.json'))).values())[0][ME]
         d = list(json.load(open(os.path.join(DATA, 'usage.json'))).values())[0]; m = {k.split('|model:')[1]: v for k, v in d.items() if k.startswith(ME + '|')}

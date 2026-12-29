@@ -5,15 +5,69 @@
     <SolidColorBrush x:Key="BrassInk" Color="#241A0C"/>
     <FontFamily x:Key="Glyphs">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <!-- a slide bolt: square, sliding in a channel -->
+    <SolidColorBrush x:Key="Go" Color="#2FA96B"/><SolidColorBrush x:Key="Wait" Color="#E9A13B"/><SolidColorBrush x:Key="Stop" Color="#DE5A57"/>
+
+    <!-- three places for the bolt: 0 blocked, 1 ask, 2 allowed -->
+    <Style x:Key="Three" TargetType="Slider">
+      <Setter Property="Minimum" Value="0"/><Setter Property="Maximum" Value="2"/><Setter Property="SmallChange" Value="1"/><Setter Property="LargeChange" Value="1"/>
+      <Setter Property="TickFrequency" Value="1"/><Setter Property="IsSnapToTickEnabled" Value="True"/><Setter Property="IsMoveToPointEnabled" Value="True"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Width" Value="86"/><Setter Property="Height" Value="34"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Border x:Name="Ring" CornerRadius="17" BorderThickness="2" BorderBrush="Transparent" Padding="1" Background="Transparent">
+              <Grid>
+                <Border x:Name="Channel" CornerRadius="14" Background="{StaticResource Wait}" Opacity="0.28"/>
+                <Border x:Name="Edge" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource Wait}"/>
+                <UniformGrid Rows="1" IsHitTestVisible="False" Margin="3,0">
+                  <Ellipse Width="5" Height="5" Fill="{StaticResource Stop}"/><Ellipse Width="5" Height="5" Fill="{StaticResource Wait}"/><Ellipse Width="5" Height="5" Fill="{StaticResource Go}"/>
+                </UniformGrid>
+                <Track x:Name="PART_Track" Margin="4,0">
+                  <Track.Thumb>
+                    <Thumb x:Name="Bolt" Width="26" Height="20" Focusable="False">
+                      <Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="10" Background="{TemplateBinding Background}"><TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource Glyphs}" FontSize="11" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                </Track>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Value" Value="0"><Setter TargetName="Bolt" Property="Background" Value="{StaticResource Stop}"/><Setter TargetName="Bolt" Property="Tag" Value="&#xE711;"/><Setter TargetName="Channel" Property="Background" Value="{StaticResource Stop}"/><Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource Stop}"/></Trigger>
+              <Trigger Property="Value" Value="1"><Setter TargetName="Bolt" Property="Background" Value="{StaticResource Wait}"/><Setter TargetName="Bolt" Property="Tag" Value="&#xE897;"/></Trigger>
+              <Trigger Property="Value" Value="2"><Setter TargetName="Bolt" Property="Background" Value="{StaticResource Go}"/><Setter TargetName="Bolt" Property="Tag" Value="&#xE73E;"/><Setter TargetName="Channel" Property="Background" Value="{StaticResource Go}"/><Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource Go}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="38"/><Setter Property="Height" Value="30"/><Setter Property="Margin" Value="2,0,0,0"/><Setter Property="Focusable" Value="False"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" CornerRadius="9" Background="Transparent"><TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource Glyphs}" FontSize="10.5" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/></Trigger>
+              <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Tag" Value="Close"/></MultiTrigger.Conditions><Setter TargetName="Box" Property="Background" Value="{StaticResource Stop}"/><Setter Property="Foreground" Value="White"/></MultiTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- a slide bolt for on and off -->
     <Style x:Key="Switch" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Ring" CornerRadius="9" BorderThickness="2" BorderBrush="Transparent" Padding="1" Background="Transparent">
-              <Border x:Name="Track" Width="46" Height="24" CornerRadius="6" Background="{DynamicResource ControlFillColorTertiaryBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
-                <Border x:Name="Bolt" Width="22" Height="16" CornerRadius="3.5" HorizontalAlignment="Left" Margin="3,0" Background="{DynamicResource ControlStrongFillColorDefaultBrush}">
+            <Border x:Name="Ring" CornerRadius="15" BorderThickness="2" BorderBrush="Transparent" Padding="1" Background="Transparent">
+              <Border x:Name="Track" Width="46" Height="24" CornerRadius="12" Background="{DynamicResource ControlFillColorTertiaryBrush}" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+                <Border x:Name="Bolt" Width="22" Height="16" CornerRadius="8" HorizontalAlignment="Left" Margin="3,0" Background="{DynamicResource ControlStrongFillColorDefaultBrush}">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Rectangle x:Name="G1" Width="1.5" Height="8" Margin="0,0,3,0" Fill="{DynamicResource ControlFillColorDefaultBrush}"/>
                     <Rectangle x:Name="G2" Width="1.5" Height="8" Fill="{DynamicResource ControlFillColorDefaultBrush}"/>
@@ -23,9 +77,9 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Track" Property="Background" Value="#40E3A03B"/><Setter TargetName="Track" Property="BorderBrush" Value="#C98527"/>
-                <Setter TargetName="Bolt" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Bolt" Property="Background" Value="{StaticResource Brass}"/>
-                <Setter TargetName="G1" Property="Fill" Value="#80301F08"/><Setter TargetName="G2" Property="Fill" Value="#80301F08"/>
+                <Setter TargetName="Track" Property="Background" Value="#472FA96B"/><Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Go}"/>
+                <Setter TargetName="Bolt" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Bolt" Property="Background" Value="{StaticResource Go}"/>
+                <Setter TargetName="G1" Property="Fill" Value="#B0FFFFFF"/><Setter TargetName="G2" Property="Fill" Value="#B0FFFFFF"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
@@ -41,7 +95,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ButtonBase">
-            <Border x:Name="Box" Width="64" Height="56" CornerRadius="10" Background="Transparent" BorderThickness="2" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <Border x:Name="Box" Width="64" Height="58" CornerRadius="16" Background="Transparent" BorderThickness="2" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/></Trigger>
               <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Trigger>
