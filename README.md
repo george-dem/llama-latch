@@ -1,4 +1,4 @@
-<img src="docs/logo.svg" width="72" alt="">
+<img src="docs/latch-logo.svg" width="72" alt="">
 
 # Latch
 
@@ -7,7 +7,7 @@
 Any program on your PC can use [Ollama](https://ollama.com) without asking, and you only notice when the GPU gets busy. Latch shows you
 who is using it and gives every app a simple switch: **block**, **ask me** or **allow**. Your apps need no changes.
 
-![Latch showing a list of apps, each with a three-way switch](docs/screenshot.png)
+![Latch showing a list of apps, each with a three-way switch](docs/latch-apps.png)
 
 ## What you can do
 
@@ -20,7 +20,7 @@ who is using it and gives every app a simple switch: **block**, **ask me** or **
 
 It lives in the tray, follows your light or dark theme, and never saves your prompts or answers.
 
-![The Models page, with the apps that use each model](docs/models.png)
+![The Models page, with the apps that use each model](docs/latch-models.png)
 
 ## Install
 
